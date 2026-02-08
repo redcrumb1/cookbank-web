@@ -2,87 +2,245 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>CookBank - Chef's Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CookBank - Recipe Scanner</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px}
-.app-container{width:100%;max-width:390px;background:#fff;border-radius:40px;overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,0.4);min-height:844px;position:relative}
-.status-bar{background:#ff6b35;padding:12px 24px 8px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:#fff}
-.header{background:#ff6b35;padding:20px 24px;text-align:center}
-.header h1{color:#fff;font-size:28px;font-weight:700}
-.header p{color:rgba(255,255,255,0.9);font-size:14px;margin-top:4px}
-.tabs{display:flex;background:#f8f9fa;border-bottom:1px solid #e9ecef}
-.tab{flex:1;padding:16px;text-align:center;font-size:14px;font-weight:600;color:#6c757d;cursor:pointer;border-bottom:3px solid transparent;transition:all .3s}
-.tab.active{color:#ff6b35;border-bottom-color:#ff6b35}
-.content{padding:20px;max-height:540px;overflow-y:auto}
-.screen{display:none}
-.screen.active{display:block}
-.recipe-card{background:#f8f9fa;border-radius:16px;padding:16px;margin-bottom:12px}
-.recipe-card h3{color:#212529;font-size:16px;margin-bottom:8px}
-.recipe-card p{color:#6c757d;font-size:13px;margin-bottom:8px}
-.recipe-meta{display:flex;gap:12px;font-size:12px;color:#ff6b35}
-.grocery-item{display:flex;align-items:center;padding:14px;background:#f8f9fa;border-radius:12px;margin-bottom:8px;cursor:pointer;transition:all .2s}
-.grocery-item:hover{background:#e9ecef}
-.grocery-item.checked{opacity:.5}
-.grocery-item.checked .item-name{text-decoration:line-through}
-.checkbox{width:24px;height:24px;border:2px solid #dee2e6;border-radius:50%;margin-right:12px;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.grocery-item.checked .checkbox{background:#ff6b35;border-color:#ff6b35}
-.grocery-item.checked .checkbox::after{content:'✓';color:#fff;font-size:14px}
-.item-name{flex:1;font-size:15px;color:#212529}
-.item-qty{font-size:13px;color:#6c757d;background:#e9ecef;padding:4px 10px;border-radius:20px}
-.fab{position:absolute;bottom:100px;right:24px;width:56px;height:56px;background:#ff6b35;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;cursor:pointer;box-shadow:0 8px 24px rgba(255,107,53,0.4);transition:all .3s}
-.fab:hover{transform:scale(1.1);box-shadow:0 12px 32px rgba(255,107,53,0.5)}
-.bottom-nav{position:absolute;bottom:0;left:0;right:0;background:#fff;padding:16px 24px 32px;display:flex;justify-content:space-around;border-top:1px solid #e9ecef}
-.nav-item{display:flex;flex-direction:column;align-items:center;color:#adb5bd;font-size:10px;cursor:pointer;transition:all .3s}
-.nav-item.active{color:#ff6b35}
-.nav-icon{font-size:24px;margin-bottom:4px}
-.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:100;justify-content:center;align-items:center;padding:20px}
-.modal.active{display:flex}
-.modal-content{background:#fff;border-radius:24px;padding:24px;width:100%;max-width:350px}
-.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.modal-header h2{font-size:20px;color:#212529}
-.close-btn{width:32px;height:32px;border-radius:50%;background:#f8f9fa;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:#6c757d}
-.input-group{margin-bottom:16px}
-.input-group label{display:block;font-size:13px;font-weight:600;color:#495057;margin-bottom:6px}
-.input-group input{width:100%;padding:12px 16px;border:2px solid #e9ecef;border-radius:12px;font-size:15px;transition:all .3s}
-.input-group input:focus{outline:none;border-color:#ff6b35}
-.btn{width:100%;padding:14px;background:#ff6b35;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .3s}
-.btn:hover{background:#e55a2b}
-.empty-state{text-align:center;padding:40px 20px;color:#adb5bd}
-.empty-state span{font-size:48px;display:block;margin-bottom:12px}
-.stats-row{display:flex;gap:12px;margin-bottom:20px}
-.stat-card{flex:1;background:#f8f9fa;border-radius:16px;padding:16px;text-align:center}
-.stat-card .number{font-size:28px;font-weight:700;color:#ff6b35}
-.stat-card .label{font-size:12px;color:#6c757d;margin-top:4px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;min-height:100vh}
+.app-header{background:#ff6b35;padding:20px;color:#fff;text-align:center}
+.app-header h1{font-size:22px;font-weight:700}
+.app-header p{font-size:14px;opacity:0.9}
+.camera-btn{display:block;width:90%;max-width:400px;margin:20px auto;padding:20px;background:#ff6b35;color:#fff;border:none;border-radius:16px;font-size:18px;font-weight:700;cursor:pointer;text-align:center}
+.camera-btn:active{transform:scale(0.98)}
+.photo-preview{width:90%;max-width:400px;margin:20px auto;display:none;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.2)}
+.photo-preview img{width:100%;display:block}
+.scanning{text-align:center;padding:20px;color:#666;display:none}
+.scanning.active{display:block}
+.recipe-output{width:90%;max-width:500px;margin:20px auto;display:none}
+.recipe-output.active{display:block}
+.recipe-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
+.recipe-title{background:#ff6b35;color:#fff;padding:16px 20px;font-size:18px;font-weight:700}
+.recipe-grid{display:grid;grid-template-columns:1fr 2fr;table-layout:fixed}
+.recipe-headers{grid-template-columns:1fr 2fr;display:grid;background:#333;color:#fff;font-weight:600;font-size:14px}
+.recipe-headers div{padding:12px 10px;border-right:1px solid #444}
+.recipe-headers div:first-child{border-right:1px solid #555}
+.recipe-body{grid-template-columns:1fr 2fr;display:grid}
+.recipe-row{border-bottom:1px solid #eee}
+.recipe-row:nth-child(odd){background:#fafafa}
+.recipe-row div{padding:12px 10px;font-size:15px;border-right:1px solid #eee}
+.recipe-row div:first-child{font-weight:600;border-right:1px solid #ddd;color:#ff6b35}
+.recipe-row div:last-child{color:#333;line-height:1.5}
+.add-recipe-btn{display:block;width:90%;max-width:500px;margin:20px auto;padding:16px;background:#10b981;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer}
+.add-recipe-btn:active{transform:scale(0.98)}
+.my-recipes{width:90%;max-width:500px;margin:30px auto}
+.my-recipes h2{font-size:18px;color:#333;margin-bottom:15px}
+.recipe-list-item{background:#fff;padding:16px;border-radius:12px;margin-bottom:10px;box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+.recipe-list-item h3{font-size:16px;color:#333;margin-bottom:8px}
+.recipe-list-item .meta{font-size:13px;color:#888}
 </style>
 </head>
 <body>
-<div class="app-container">
-<div class="status-bar"><span>9:41</span><span>📶 🔋</span></div>
-<div class="header"><h1>CookBank</h1><p>Chef's Assistant</p></div>
-<div class="tabs"><div class="tab active" data-tab="recipes">Recipes</div><div class="tab" data-tab="grocery">Grocery</div><div class="tab" data-tab="profile">Profile</div></div>
-<div class="content">
-<div class="screen active" id="recipes"><div class="stats-row"><div class="stat-card"><div class="number" id="recipe-count">0</div><div class="label">Recipes</div></div><div class="stat-card"><div class="number" id="grocery-count">0</div><div class="label">Items</div></div></div><div id="recipe-list"><div class="empty-state"><span>📖</span><p>No recipes yet</p><p style="font-size:12px;margin-top:8px">Tap + to add your first recipe</p></div></div></div>
-<div class="screen" id="grocery"><div id="grocery-list"><div class="empty-state"><span>🛒</span><p>Your grocery list is empty</p><p style="font-size:12px;margin-top:8px">Add items from recipes</p></div></div></div>
-<div class="screen" id="profile"><div style="text-align:center;padding:20px"><div style="width:80px;height:80px;background:#ff6b35;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;color:#fff">👨‍🍳</div><h2 style="margin-bottom:4px">Chef Ray</h2><p style="color:#6c757d;font-size:14px">Singapore</p></div></div>
+<div class="app-header">
+<h1>🍳 CookBank</h1>
+<p>Take a photo → Get organized recipe</p>
 </div>
-<div class="fab" id="add-btn">+</div>
-<div class="bottom-nav"><div class="nav-item active" data-tab="recipes"><span class="nav-icon">📖</span><span>Recipes</span></div><div class="nav-item" data-tab="grocery"><span class="nav-icon">🛒</span><span>Grocery</span></div><div class="nav-item" data-tab="profile"><span class="nav-icon">👤</span><span>Profile</span></div></div>
-</div>
-<div class="modal" id="add-modal"><div class="modal-content"><div class="modal-header"><h2>Add Recipe</h2><div class="close-btn" id="close-modal">×</div></div><div id="modal-body"><div class="input-group"><label>Recipe Name</label><input type="text" id="recipe-name" placeholder="e.g., Chicken Curry"></div><div class="input-group"><label>Ingredients (comma separated)</label><input type="text" id="recipe-ingredients" placeholder="e.g., chicken, curry paste, coconut milk"></div><div class="input-group"><label>Instructions</label><input type="text" id="recipe-instructions" placeholder="Brief cooking instructions"></div><div class="input-group"><label>Prep Time (minutes)</label><input type="number" id="recipe-time" placeholder="30"></div><button class="btn" id="save-recipe">Save Recipe</button></div></div></div>
-<script>
-let recipes=[];let groceryItems=[];let currentTab='recipes';
-document.querySelectorAll('.tab, .nav-item').forEach(el=>{el.addEventListener('click',()=>{switchTab(el.dataset.tab)})});
-function switchTab(tab){currentTab=tab;document.querySelectorAll('.tab, .nav-item').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));document.querySelectorAll('.screen').forEach(el=>el.classList.toggle('active',el.id===tab))}
-const modal=document.getElementById('add-modal');document.getElementById('add-btn').addEventListener('click',()=>modal.classList.add('active'));document.getElementById('close-modal').addEventListener('click',()=>modal.classList.remove('active'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('active')});
-document.getElementById('save-recipe').addEventListener('click',()=>{const name=document.getElementById('recipe-name').value;const ingredients=document.getElementById('recipe-ingredients').value;const instructions=document.getElementById('recipe-instructions').value;const time=document.getElementById('recipe-time').value;if(!name){alert('Please enter a recipe name');return}
-const recipe={id:Date.now(),name,ingredients:ingredients.split(',').map(i=>i.trim()).filter(i=>i),instructions,time:time||30};recipes.push(recipe);renderRecipes();recipe.ingredients.forEach(ing=>{groceryItems.push({id:Date.now()+Math.random(),name:ing,checked:false})});renderGrocery();document.getElementById('recipe-name').value='';document.getElementById('recipe-ingredients').value='';document.getElementById('recipe-instructions').value='';document.getElementById('recipe-time').value='';modal.classList.remove('active')});
-function toggleGroceryItem(id){const item=groceryItems.find(i=>i.id===id);if(item){item.checked=!item.checked;renderGrocery()}}
-function renderRecipes(){document.getElementById('recipe-count').textContent=recipes.length;document.getElementById('grocery-count').textContent=groceryItems.filter(i=>!i.checked).length;const list=document.getElementById('recipe-list');if(recipes.length===0){list.innerHTML='<div class="empty-state"><span>📖</span><p>No recipes yet</p><p style="font-size:12px;margin-top:8px">Tap + to add your first recipe</p></div>';return}
-list.innerHTML=recipes.map(r=>`<div class="recipe-card"><h3>${r.name}</h3><p>${r.instructions||'No instructions'}</p><div class="recipe-meta"><span>⏱️ ${r.time} min</span><span>🥘 ${r.ingredients.length} ingredients</span></div></div>`).join('')}
-function renderGrocery(){document.getElementById('grocery-count').textContent=groceryItems.filter(i=>!i.checked).length;const list=document.getElementById('grocery-list');if(groceryItems.length===0){list.innerHTML='<div class="empty-state"><span>🛒</span><p>Your grocery list is empty</p><p style="font-size:12px;margin-top:8px">Add items from recipes</p></div>';return}
-list.innerHTML=groceryItems.map(item=>`<div class="grocery-item ${item.checked?'checked':''}" onclick="toggleGroceryItem(${item.id})"><div class="checkbox"></div><span class="item-name">${item.name}</span><span class="item-qty">1</span></div>`).join('')}
-renderRecipes();renderGrocery();
-</script></body></html>
 
+<!-- Camera Input -->
+<input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+<button class="camera-btn" onclick="document.getElementById('cameraInput').click()">
+📷 Take Photo of Recipe
+</button>
+
+<!-- Photo Preview -->
+<div class="photo-preview" id="photoPreview">
+<img id="previewImg" src="">
+</div>
+
+<!-- Scanning Status -->
+<div class="scanning" id="scanning">
+<p>🔍 Scanning recipe...</p>
+<p style="font-size:13px;margin-top:5px">This may take 10-30 seconds</p>
+</div>
+
+<!-- Recipe Output -->
+<div class="recipe-output" id="recipeOutput">
+<div class="recipe-card">
+<div class="recipe-title" id="recipeTitle">📝 Scanned Recipe</div>
+<div class="recipe-headers">
+<div>INGREDIENTS</div>
+<div>METHOD</div>
+</div>
+<div class="recipe-body" id="recipeBody">
+<!-- Filled by JS -->
+</div>
+</div>
+<button class="add-recipe-btn" onclick="addToMyRecipes()">
+➕ Save to My Recipes
+</button>
+</div>
+
+<!-- My Recipes -->
+<div class="my-recipes">
+<h2>📚 My Recipes</h2>
+<div id="recipeList">
+<p style="color:#888;text-align:center;padding:20px">No recipes yet. Take a photo above!</p>
+</div>
+</div>
+
+<script>
+let currentRecipe = null;
+let savedRecipes = JSON.parse(localStorage.getItem('cookbank_recipes') || '[]');
+
+document.getElementById('cameraInput').addEventListener('change', async (e) => {
+const file = e.target.files[0];
+if (!file) return;
+
+const reader = new FileReader();
+reader.onload = (e) => {
+document.getElementById('previewImg').src = e.target.result;
+document.getElementById('photoPreview').style.display = 'block';
+processImage(e.target.result);
+};
+reader.readAsDataURL(file);
+});
+
+async function processImage(imageData) {
+document.getElementById('scanning').classList.add('active');
+document.getElementById('recipeOutput').classList.remove('active');
+
+try {
+const { createWorker } = Tesseract;
+const worker = await createWorker('eng');
+const { data: { text } } = await worker.recognize(imageData);
+await worker.end();
+
+const parsed = parseRecipeText(text);
+displayRecipe(parsed);
+} catch (error) {
+console.error('OCR Error:', error);
+alert('Could not read recipe. Try a clearer photo.');
+}
+
+document.getElementById('scanning').classList.remove('active');
+}
+
+function parseRecipeText(text) {
+const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+const ingredients = [];
+const methods = [];
+
+// Simple parsing - look for patterns
+let inIngredients = true;
+
+lines.forEach((line, index) => {
+line = line.replace(/^[•\-\*]\s*/, '');
+
+// Detect if we're past ingredients section
+if (line.toLowerCase().includes('method') || 
+    line.toLowerCase().includes('instruction') ||
+    line.toLowerCase().includes('direction') ||
+    line.toLowerCase().includes('step') ||
+    line.match(/^\d+\./) ||
+    line.toLowerCase().startsWith('how to')) {
+inIngredients = false;
+}
+
+if (inIngredients) {
+if (line.match(/\d/) || line.length > 3) {
+ingredients.push(line);
+}
+} else {
+if (line.match(/\d+\./) || line.length > 5) {
+methods.push(line);
+}
+}
+});
+
+// If simple parsing didn't work well, just use all lines
+if (methods.length === 0) {
+methods = lines.filter(l => l.length > 10);
+}
+
+return { ingredients, methods };
+}
+
+function displayRecipe(parsed) {
+let html = '';
+const maxRows = Math.max(parsed.ingredients.length, parsed.methods.length);
+
+for (let i = 0; i < maxRows; i++) {
+html += '<div class="recipe-row">';
+html += `<div>${parsed.ingredients[i] || ''}</div>`;
+html += `<div>${parsed.methods[i] || ''}</div>`;
+html += '</div>';
+}
+
+document.getElementById('recipeBody').innerHTML = html;
+document.getElementById('recipeOutput').classList.add('active');
+currentRecipe = parsed;
+}
+
+function addToMyRecipes() {
+if (!currentRecipe) return;
+
+const title = prompt('Recipe name:', 'Scanned Recipe');
+if (!title) return;
+
+const recipe = {
+id: Date.now(),
+title,
+ingredients: currentRecipe.ingredients,
+methods: currentRecipe.methods,
+date: new Date().toLocaleDateString()
+};
+
+savedRecipes.unshift(recipe);
+localStorage.setItem('cookbank_recipes', JSON.stringify(savedRecipes));
+displaySavedRecipes();
+
+currentRecipe = null;
+document.getElementById('recipeOutput').classList.remove('active');
+document.getElementById('photoPreview').style.display = 'none';
+document.getElementById('cameraInput').value = '';
+}
+
+function displaySavedRecipes() {
+if (savedRecipes.length === 0) {
+document.getElementById('recipeList').innerHTML = '<p style="color:#888;text-align:center;padding:20px">No recipes yet. Take a photo above!</p>';
+return;
+}
+
+document.getElementById('recipeList').innerHTML = savedRecipes.map(r => `
+<div class="recipe-list-item" onclick="viewRecipe(${r.id})">
+<h3>${r.title}</h3>
+<div class="meta">${r.ingredients.length} ingredients • ${r.methods.length} steps • ${r.date}</div>
+</div>
+`).join('');
+}
+
+function viewRecipe(id) {
+const recipe = savedRecipes.find(r => r.id === id);
+if (!recipe) return;
+
+document.getElementById('recipeTitle').textContent = recipe.title;
+let html = '';
+const maxRows = Math.max(recipe.ingredients.length, recipe.methods.length);
+
+for (let i = 0; i < maxRows; i++) {
+html += '<div class="recipe-row">';
+html += `<div>${recipe.ingredients[i] || ''}</div>`;
+html += `<div>${recipe.methods[i] || ''}</div>`;
+html += '</div>';
+}
+
+document.getElementById('recipeBody').innerHTML = html;
+document.getElementById('recipeOutput').classList.add('active');
+document.getElementById('recipeOutput').scrollIntoView({behavior: 'smooth'});
+}
+
+// Load saved recipes on start
+displaySavedRecipes();
+</script>
+</body>
+</html>
